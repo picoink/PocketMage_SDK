@@ -10,3 +10,9 @@ python3 fold/build_app.py fold/examples/hello --target device --output hello-dev
 ```
 
 Place the package in the Fold volume's apps directory and install it from App Loader. A package contains app.properties, the platform module and an optional 40 by 40 one-bit icon. Older PocketMage ELF packages use a different ABI.
+
+## Chinese text
+
+ABI 4 applications call `set_text_focus(context, 1)` when an editable field gains focus, and clear it on blur. Committed input arrives in `PM_FOLD_TEXT` as a borrowed UTF-8 span valid for that invocation. Keep the caret above the bottom 128 pixels while focused. Control and navigation keys continue through `PM_FOLD_KEY`. The host supplies ABI 3 to existing ABI 3 packages. The builder selects the ABI from app.properties. See `examples/chinese_note` and `examples/hello` for both versions.
+
+The same 24px font is embedded by the device and desktop builds. To reproduce it, download the inputs listed in `assets/sources.json` under their listed filenames and run `python3 fold/tools/generate_font.py INPUT_DIR` from the SDK root with the recorded rasterizer versions. The individual font licenses and the character inventory's upstream license are distributed in assets.

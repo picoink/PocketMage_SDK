@@ -1,4 +1,5 @@
 #include "fold_input.h"
+#include "fold_utf8.h"
 namespace fold {
 void SerialInput::poll(uint64_t now) {
   if ((!escape_.empty() || discard_csi_) && now - last_ >= 75) {
@@ -69,13 +70,31 @@ void SerialInput::byte(unsigned char c, uint64_t now) {
       sink_(key);
     return;
   }
+  if (!pending_.empty()) {
+    if ((c & 0xc0) == 0x80) {
+      pending_ += char(c);
+      if (pending_.size() == utf8::sequenceLength(pending_.front())) {
+        if (text_ && utf8::valid(pending_))
+          text_(pending_);
+        pending_.clear();
+      }
+      return;
+    }
+    pending_.clear();
+  }
+  if (c >= 128) {
+    if (utf8::sequenceLength(c) > 1)
+      pending_ += char(c);
+    return;
+  }
   if (c == 27)
     escape_ = "\x1b";
   else if (c == '\n' || c == '\r')
     sink_(PM_ENTER);
   else if (c == 127 || c == 8)
     sink_(PM_BACKSPACE);
-  else if ((c >= 32 && c <= 126) || c == PM_SAVE || c == PM_REFRESH || c == PM_TAB)
+  else if ((c >= 32 && c <= 126) || c == PM_SAVE || c == PM_REFRESH || c == PM_TAB ||
+           c == PM_IME_TOGGLE)
     sink_(c);
 }
 } // namespace fold

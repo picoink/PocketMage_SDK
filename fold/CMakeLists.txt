@@ -1,3 +1,6 @@
-add_library(pocketmage_fold_sdk STATIC src/display.cpp src/input.cpp src/store.cpp)
+enable_language(ASM)
+include("${CMAKE_CURRENT_SOURCE_DIR}/tools/embed.cmake")
+fold_embed(fold_han24 "${CMAKE_CURRENT_SOURCE_DIR}/assets/han24.bin" han_font)
+add_library(pocketmage_fold_sdk STATIC ${han_font} src/display.cpp src/input.cpp src/store.cpp)
 target_compile_features(pocketmage_fold_sdk PUBLIC cxx_std_17)
 target_include_directories(pocketmage_fold_sdk PUBLIC include PRIVATE third_party/font)

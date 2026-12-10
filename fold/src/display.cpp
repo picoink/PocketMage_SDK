@@ -1,4 +1,6 @@
 #include "fold_display.h"
+#include "fold_utf8.h"
+#include <cstring>
 #include "FreeInkUIFont.h"
 #include <algorithm>
 
@@ -28,22 +30,61 @@ void Canvas::rect(int x, int y, int w, int h, bool black) {
     }
   }
 }
-int Canvas::advance(char c, int scale) {
-  return glyph(c).xAdvance * scale;
+extern "C" const uint8_t fold_han24[];
+static uint32_t word(const uint8_t *p) {
+  uint32_t v;
+  std::memcpy(&v, p, 4);
+  return v;
+}
+static const uint8_t *hanGlyph(uint32_t cp) {
+  const size_t count = word(fold_han24);
+  const auto *codes = fold_han24 + 4;
+  size_t lo = 0, hi = count;
+  while (lo < hi) {
+    size_t mid = (lo + hi) / 2;
+    if (word(codes + 4 * mid) < cp)
+      lo = mid + 1;
+    else
+      hi = mid;
+  }
+  if (lo == count || word(codes + 4 * lo) != cp)
+    return nullptr;
+  return codes + 4 * count + 72 * lo;
+}
+int Canvas::advance(uint32_t c, int scale) {
+  return (c < 128 ? glyph(char(c)).xAdvance : 24) * scale;
 }
 int Canvas::measure(std::string_view text, int scale) {
   int width = 0;
-  for (char c : text)
+  for (size_t pos = 0; pos < text.size();) {
+    uint32_t c;
+    utf8::take(text, pos, c);
     width += advance(c, scale);
+  }
   return width;
 }
 void Canvas::text(int x, int baseline, std::string_view text, int scale, bool black) {
   if (scale < 1 || scale > 4 || x < -Width || baseline < -Height || baseline > 2 * Height)
     return;
-  for (char c : text) {
+  for (size_t pos = 0; pos < text.size();) {
+    uint32_t c;
+    utf8::take(text, pos, c);
     if (x >= Width)
       break;
-    const auto &g = glyph(c);
+    if (c >= 128) {
+      const auto *bits = hanGlyph(c);
+      for (int y = 0; y < 24; ++y)
+        for (int col = 0; col < 24; ++col) {
+          bool on = bits ? (bits[y * 3 + col / 8] & (128 >> (col % 8)))
+                         : ((y == 3 || y == 20) && col >= 3 && col <= 20) ||
+                               ((col == 3 || col == 20) && y >= 3 && y <= 20);
+          if (on)
+            rect(x + col * scale, baseline + (y - 21) * scale, scale, scale, black);
+        }
+      x += 24 * scale;
+      continue;
+    }
+    const auto &g = glyph(char(c));
     const auto *bitmap = kNotoSansFont.bitmap + g.bitmapOffset;
     for (int row = 0; row < g.height; ++row)
       for (int col = 0; col < g.width; ++col) {

@@ -27,5 +27,12 @@
     "size_bytes": 624800,
     "sha256": "4e76a894c503f46667227518f00bc7a06311c46005c70b723a42b9723daf61b8",
     "fallback": "𠲎𤭢𪨊𫚪𫪘𭎂"
+  },
+  "writing72": {
+    "sha256": "b1d99f27b2cde3aa4321dce1439a92237ac5585ce91e1ad7e85f8c3c989917d4",
+    "glyphs": 8316,
+    "native_px": 72,
+    "page_glyphs": 8,
+    "bytes": 1402716
   }
 }

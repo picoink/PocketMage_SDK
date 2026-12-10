@@ -5,6 +5,7 @@
 #include <algorithm>
 
 namespace fold {
+bool drawWritingGlyph(uint8_t *, int, int, int, bool, unsigned);
 using freeink::ui::kNotoSansFont;
 static const freeink::ui::FontGlyph &glyph(char c) {
   return kNotoSansFont.glyphs[(c >= 32 && c <= 126 ? c : '?') - 32];
@@ -119,8 +120,16 @@ void Canvas::text(int x, int baseline, std::string_view text, int scale, bool bl
     utf8::take(text, pos, c);
     if (x >= Width)
       break;
+    const uint8_t *bits = c >= 128 ? hanGlyph(c) : nullptr;
+    if ((scale == 2 || scale == 3) && (bits || (c >= 32 && c <= 126))) {
+      unsigned count = word(fold_han24);
+      unsigned id = bits ? (bits - (fold_han24 + 4 + 4 * count)) / 72 : count + c - 32;
+      if (drawWritingGlyph(pixels_.data(), x, baseline, scale, black, id)) {
+        x += advance(c, scale);
+        continue;
+      }
+    }
     if (c >= 128) {
-      const auto *bits = hanGlyph(c);
       drawGlyph(pixels_.data(), x, baseline - 21 * scale, 24, 24, scale, black,
                 [&](int y, int col) {
                   return bits ? (bits[y * 3 + col / 8] & (128 >> (col % 8))) != 0

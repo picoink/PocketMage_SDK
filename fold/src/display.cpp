@@ -70,6 +70,47 @@ int Canvas::measure(std::string_view text, int scale) {
   }
   return width;
 }
+// Expand a glyph row once, then blend its packed bytes into each scaled
+// scanline. The display buffer can live in external RAM on the device.
+template <typename Pixel>
+static void drawGlyph(uint8_t *pixels, int x, int y, int width, int height, int scale, bool black,
+                      Pixel on) {
+  if (!width || !height)
+    return;
+  int offset = (x % 8 + 8) % 8;
+  int byteX = (x - offset) / 8;
+  int count = (offset + width * scale + 7) / 8;
+  int left = std::max(0, -byteX), right = std::min(count, Stride - byteX);
+  if (left >= right)
+    return;
+  // FontGlyph width is uint8_t and the public renderer supports up to 4x.
+  uint8_t row[(7 + 255 * 4 + 7) / 8 + 1];
+  unsigned dots = ((1u << scale) - 1) << (16 - scale);
+  for (int srcY = 0; srcY < height; ++srcY) {
+    int top = y + srcY * scale, bottom = std::min(Height, top + scale);
+    if (top >= Height)
+      break;
+    if (bottom <= 0)
+      continue;
+    std::memset(row, 0, count + 1);
+    int bit = offset;
+    for (int col = 0; col < width; ++col, bit += scale) {
+      if (!on(srcY, col))
+        continue;
+      unsigned mask = dots >> (bit & 7);
+      row[bit / 8] |= mask >> 8;
+      row[bit / 8 + 1] |= mask & 255;
+    }
+    for (int line = std::max(0, top); line < bottom; ++line) {
+      auto *dest = pixels + line * Stride + (byteX + left);
+      for (int i = left; i < right; ++i, ++dest)
+        if (black)
+          *dest |= row[i];
+        else
+          *dest &= ~row[i];
+    }
+  }
+}
 void Canvas::text(int x, int baseline, std::string_view text, int scale, bool black) {
   if (scale < 1 || scale > 4 || x < -Width || baseline < -Height || baseline > 2 * Height)
     return;
@@ -80,26 +121,22 @@ void Canvas::text(int x, int baseline, std::string_view text, int scale, bool bl
       break;
     if (c >= 128) {
       const auto *bits = hanGlyph(c);
-      for (int y = 0; y < 24; ++y)
-        for (int col = 0; col < 24; ++col) {
-          bool on = bits ? (bits[y * 3 + col / 8] & (128 >> (col % 8)))
-                         : ((y == 3 || y == 20) && col >= 3 && col <= 20) ||
-                               ((col == 3 || col == 20) && y >= 3 && y <= 20);
-          if (on)
-            rect(x + col * scale, baseline + (y - 21) * scale, scale, scale, black);
-        }
+      drawGlyph(pixels_.data(), x, baseline - 21 * scale, 24, 24, scale, black,
+                [&](int y, int col) {
+                  return bits ? (bits[y * 3 + col / 8] & (128 >> (col % 8))) != 0
+                              : ((y == 3 || y == 20) && col >= 3 && col <= 20) ||
+                                    ((col == 3 || col == 20) && y >= 3 && y <= 20);
+                });
       x += 24 * scale;
       continue;
     }
     const auto &g = glyph(char(c));
     const auto *bitmap = kNotoSansFont.bitmap + g.bitmapOffset;
-    for (int row = 0; row < g.height; ++row)
-      for (int col = 0; col < g.width; ++col) {
-        int bit = row * g.width + col;
-        if (bitmap[bit / 8] & (0x80 >> (bit % 8)))
-          rect(x + (g.xOffset + col) * scale, baseline + (g.yOffset + row) * scale, scale, scale,
-               black);
-      }
+    drawGlyph(pixels_.data(), x + g.xOffset * scale, baseline + g.yOffset * scale, g.width,
+              g.height, scale, black, [&](int row, int col) {
+                int bit = row * g.width + col;
+                return bitmap[bit / 8] & (0x80 >> (bit % 8));
+              });
     x += advance(c, scale);
   }
 }

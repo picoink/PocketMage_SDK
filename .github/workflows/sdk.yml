@@ -2,7 +2,7 @@ name: SDK CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, picoink]
   pull_request:
 
 permissions:
@@ -59,6 +59,13 @@ jobs:
           # artifact check calls xtensa-esp-elf-readelf by bare name.
           echo "$TGT/xtensa-esp-elf/bin" >> "$GITHUB_PATH"
           echo "toolchain installed at $TGT/xtensa-esp-elf"
+
+      - name: Build Fold example for desktop and ESP32-S3
+        run: |
+          python3 fold/build_app.py fold/examples/hello --target desktop --output /tmp/hello-host.tar
+          python3 fold/build_app.py fold/examples/hello --target device --output /tmp/hello-s3.tar
+          tar -xf /tmp/hello-s3.tar -C /tmp main.app.elf
+          xtensa-esp-elf-readelf -h /tmp/main.app.elf | grep -q Xtensa
 
       - name: Build and pack the template app against this SDK
         working-directory: app-template

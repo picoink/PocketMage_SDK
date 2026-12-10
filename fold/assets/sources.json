@@ -20,5 +20,12 @@
     "Pillow": "11.3.0",
     "fonttools": "4.63.0",
     "FreeType": "2.13.3"
+  },
+  "output": {
+    "name": "han24.bin",
+    "glyphs": 8221,
+    "size_bytes": 624800,
+    "sha256": "4e76a894c503f46667227518f00bc7a06311c46005c70b723a42b9723daf61b8",
+    "fallback": "𠲎𤭢𪨊𫚪𫪘𭎂"
   }
 }

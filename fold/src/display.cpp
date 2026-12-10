@@ -19,7 +19,14 @@ void Canvas::rect(int x, int y, int w, int h, bool black) {
     return;
   const int right = std::min<int64_t>(Width, int64_t(x) + w);
   const int bottom = std::min<int64_t>(Height, int64_t(y) + h);
-  for (int row = std::max(0, y); row < bottom; ++row) {
+  const int top = std::max(0, y);
+  if (top >= bottom)
+    return;
+  if (x <= 0 && right == Width) {
+    std::memset(pixels_.data() + top * Stride, black ? 0xff : 0, (bottom - top) * Stride);
+    return;
+  }
+  for (int row = top; row < bottom; ++row) {
     for (int col = std::max(0, x); col < right; ++col) {
       auto &byte = pixels_[row * Stride + col / 8];
       uint8_t mask = 0x80u >> (col % 8);

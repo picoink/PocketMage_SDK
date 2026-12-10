@@ -24,7 +24,7 @@ def build(source, target, output, compiler=None):
         if not compiler:
             raise ValueError("Activate ESP-IDF for ESP32-S3 or pass --compiler")
         flags = ["-shared", "-nostdlib", "-fPIC", "-mlongcalls", "-fno-exceptions", "-fno-rtti",
-                 "-fno-threadsafe-statics", "-Wl,-e,app_main",
+                 "-fno-threadsafe-statics", "-Wl,-e,app_main", "-Wl,--no-undefined",
                  f"-Wl,-T,{SDK / 'xtensa-sections.ld'}", "-Os"]
     else:
         compiler = compiler or os.environ.get("CXX", "c++")

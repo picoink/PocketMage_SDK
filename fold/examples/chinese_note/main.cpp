@@ -37,7 +37,8 @@ int pm_fold_app(const pm_fold_call *call) {
   case PM_FOLD_PAINT:
     api.text(api.context, 56, 90, "中文便笺", 2);
     // Show the last visible rows when the note extends past the writing area.
-    unsigned rows[10] = {}, count = 1;
+    unsigned rows[10], count = 1;
+    rows[0] = 0;
     int width = 0;
     for (unsigned i = 0; i < length;) {
       unsigned end = i + 1;

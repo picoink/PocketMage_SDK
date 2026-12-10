@@ -34,6 +34,7 @@ typedef struct {
   void (*rect)(void *, int x, int y, int w, int h, int black);
   int (*read_file)(void *, const char *path, void *data, unsigned capacity);
   int (*write_file)(void *, const char *path, const void *data, unsigned length);
+  int (*measure)(const char *text, unsigned length, int scale);
   void (*set_text_focus)(void *, int focused);
 } pm_fold_api;
 typedef struct {

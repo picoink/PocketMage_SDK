@@ -94,7 +94,8 @@ void SerialInput::byte(unsigned char c, uint64_t now) {
   else if (c == 127 || c == 8)
     sink_(PM_BACKSPACE);
   else if ((c >= 32 && c <= 126) || c == PM_SAVE || c == PM_REFRESH || c == PM_TAB ||
-           c == PM_IME_TOGGLE)
+           c == PM_IME_TOGGLE || c == PM_FIND || c == PM_OUTLINE || c == PM_CHECK ||
+           c == PM_REDO || c == PM_UNDO)
     sink_(c);
 }
 } // namespace fold

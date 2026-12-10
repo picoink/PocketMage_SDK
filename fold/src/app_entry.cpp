@@ -6,7 +6,7 @@ extern "C" __attribute__((visibility("default"))) int app_main(int argc, char **
     return -1;
   auto *call = reinterpret_cast<pm_fold_call *>(argv[0]);
   call->result = -1;
-  if (call->api && call->api->abi == PM_FOLD_APP_ABI)
+  if (call->api && call->api->abi == PM_FOLD_ABI)
     call->result = pm_fold_app(call);
   return call->result;
 }

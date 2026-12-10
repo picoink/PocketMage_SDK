@@ -5,12 +5,10 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-#define PM_FOLD_ABI 4
-#ifndef PM_FOLD_APP_ABI
-#define PM_FOLD_APP_ABI PM_FOLD_ABI
-#endif
+#define PM_FOLD_ABI 5
 enum pm_fold_event { PM_FOLD_OPEN, PM_FOLD_KEY, PM_FOLD_PAINT, PM_FOLD_CLOSE, PM_FOLD_TEXT };
 enum pm_fold_key {
+  PM_FIND = 6, PM_OUTLINE = 15, PM_CHECK = 20, PM_REDO = 25, PM_UNDO = 26,
   PM_IME_TOGGLE = 7,
   PM_BACKSPACE = 8,
   PM_TAB = 9,
@@ -36,19 +34,15 @@ typedef struct {
   void (*rect)(void *, int x, int y, int w, int h, int black);
   int (*read_file)(void *, const char *path, void *data, unsigned capacity);
   int (*write_file)(void *, const char *path, const void *data, unsigned length);
-#if PM_FOLD_APP_ABI >= 4
   void (*set_text_focus)(void *, int focused);
-#endif
 } pm_fold_api;
 typedef struct {
   const pm_fold_api *api;
   const char *name, *path, *version, *author;
   int event, key;
   int result; // Written by the entry trampoline even on loaders that discard its return value.
-#if PM_FOLD_APP_ABI >= 4
   const char *utf8;
   unsigned utf8_length;
-#endif
 } pm_fold_call;
 // Return zero to continue, one to exit to HOME, or a negative value on error.
 int pm_fold_app(const pm_fold_call *call);

@@ -36,8 +36,8 @@ int pm_fold_app(const pm_fold_call *call) {
     break;
   case PM_FOLD_PAINT:
     api.text(api.context, 56, 90, "中文便笺", 2);
-    api.text(api.context, 56, 180, note, 1);
-    api.text(api.context, 56, 270, saved ? "已保存" : "Ctrl-S 保存", 1);
+    api.text(api.context, 56, 220, note, 2);
+    api.text(api.context, 56, api.height - 200, saved ? "已保存" : "Ctrl-S 保存", 1);
     break;
   }
   return 0;

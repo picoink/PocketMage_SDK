@@ -3,11 +3,16 @@
 #include <cerrno>
 #include <cctype>
 #include <fcntl.h>
+#include <mutex>
 #include <cstdio>
 #include <dirent.h>
 #include <sys/stat.h>
 #include <unistd.h>
 namespace fold {
+// FatFs replacement has two renames. Directory recovery must see one side of
+// that transaction, and two writers must never share the same staging file.
+static std::mutex writers;
+static std::mutex directoryTransactions;
 static bool suffix(const std::string &s, const char *tail) {
   auto n = std::char_traits<char>::length(tail);
   return s.size() >= n && std::equal(s.end() - n, s.end(), tail,
@@ -65,6 +70,7 @@ static bool recover(const std::string &full) {
   return errno == ENOENT && rename(backup.c_str(), full.c_str()) == 0;
 }
 bool Store::read(const std::string &path, std::string &out, size_t limit) const {
+  std::lock_guard<std::mutex> lock(directoryTransactions);
   auto full = resolve(path);
   if (full.empty() || !recover(full))
     return false;
@@ -83,8 +89,12 @@ bool Store::read(const std::string &path, std::string &out, size_t limit) const 
 }
 bool Store::write(const std::string &path, const std::string &value) const {
   auto full = resolve(path);
-  if (full.empty() || path == "/" || !recover(full))
-    return false;
+  std::lock_guard<std::mutex> writer(writers);
+  {
+    std::lock_guard<std::mutex> lock(directoryTransactions);
+    if (full.empty() || path == "/" || !recover(full))
+      return false;
+  }
   auto temp = full + ".fold-new";
   unlink(temp.c_str());
   int fd = open(temp.c_str(), O_CREAT | O_EXCL | O_WRONLY, 0600);
@@ -102,6 +112,7 @@ bool Store::write(const std::string &path, const std::string &value) const {
     unlink(temp.c_str());
     return false;
   }
+  std::lock_guard<std::mutex> lock(directoryTransactions);
   if (rename(temp.c_str(), full.c_str()) == 0)
     return true;
   // FatFs cannot replace an existing file. Keep a recoverable predecessor.
@@ -113,6 +124,7 @@ bool Store::write(const std::string &path, const std::string &value) const {
   return recover(full) && ok;
 }
 bool Store::list(const std::string &path, std::vector<Entry> &out) const {
+  std::lock_guard<std::mutex> lock(directoryTransactions);
   auto full = resolve(path);
   DIR *d = full.empty() ? nullptr : opendir(full.c_str());
   if (!d)
@@ -138,6 +150,7 @@ bool Store::list(const std::string &path, std::vector<Entry> &out) const {
   return true;
 }
 bool Store::remove(const std::string &path) const {
+  std::lock_guard<std::mutex> lock(directoryTransactions);
   auto full = resolve(path);
   return !full.empty() && path != "/" && recover(full) && unlink(full.c_str()) == 0;
 }

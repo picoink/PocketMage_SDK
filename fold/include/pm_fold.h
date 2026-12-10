@@ -8,7 +8,7 @@ extern "C" {
 #define PM_FOLD_ABI 5
 enum pm_fold_event { PM_FOLD_OPEN, PM_FOLD_KEY, PM_FOLD_PAINT, PM_FOLD_CLOSE, PM_FOLD_TEXT };
 enum pm_fold_key {
-  PM_FIND = 6, PM_OUTLINE = 15, PM_CHECK = 20, PM_REDO = 25, PM_UNDO = 26,
+  PM_SIZE = 12, PM_FIND = 6, PM_OUTLINE = 15, PM_CHECK = 20, PM_REDO = 25, PM_UNDO = 26,
   PM_IME_TOGGLE = 7,
   PM_BACKSPACE = 8,
   PM_TAB = 9,

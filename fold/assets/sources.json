@@ -1,0 +1,31 @@
+{
+  "inputs": {
+    "8105.dict.yaml": {
+      "url": "https://raw.githubusercontent.com/iDvel/rime-ice/31ab2d1b4d0b12e94ec7346d9994998c4b02ff25/cn_dicts/8105.dict.yaml",
+      "license": "GPL-3.0, upstream character list and frequency credits in source header",
+      "sha256": "1f9a42b91dea6982baee2551981780271aeffd78876662b9c9f324e56b37b120"
+    },
+    "Noto.otf": {
+      "url": "https://raw.githubusercontent.com/notofonts/noto-cjk/f8d157532fbfaeda587e826d4cd5b21a49186f7c/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf",
+      "license": "OFL-1.1",
+      "sha256": "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b"
+    },
+    "Plangothic.ttf": {
+      "url": "https://github.com/Fitzgerald-Porthmouth-Koenigsegg/Plangothic_Project/releases/download/V2.9.5795/PlangothicP1-Regular.ttf",
+      "license": "OFL-1.1",
+      "sha256": "550b5d0775b15405946b18f4843df439a51e69508d7e6778d94c1f7a53dc5ad6"
+    }
+  },
+  "generator": {
+    "Pillow": "11.3.0",
+    "fonttools": "4.63.0",
+    "FreeType": "2.13.3"
+  },
+  "output": {
+    "name": "han24.bin",
+    "glyphs": 8221,
+    "size_bytes": 624800,
+    "sha256": "4e76a894c503f46667227518f00bc7a06311c46005c70b723a42b9723daf61b8",
+    "fallback": "𠲎𤭢𪨊𫚪𫪘𭎂"
+  }
+}

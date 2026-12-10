@@ -1,0 +1,15 @@
+#ifdef __APPLE__
+.section __TEXT,__const
+.balign 4
+.global _@symbol@
+_@symbol@:
+#else
+.section .rodata.@symbol@,"a",@progbits
+.balign 4
+.global @symbol@
+@symbol@:
+#endif
+.incbin "@input@"
+#if defined(__linux__)
+.section .note.GNU-stack,"",@progbits
+#endif

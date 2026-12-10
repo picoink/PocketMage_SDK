@@ -14,6 +14,10 @@ def build(source, target, output, compiler=None):
     sources = sorted(source.glob("*.cpp")) + sorted((source / "src").glob("*.cpp"))
     if not sources:
         raise ValueError("No application .cpp files")
+    props = (source/"app.properties").read_text(encoding="utf-8").splitlines()
+    abi = [line[4:] for line in props if line.startswith("abi=")]
+    if abi not in (["3"], ["4"]):
+        raise ValueError("Expected a single abi=3 or abi=4 in app.properties")
     binary = "main.app.elf" if target == "device" else "main.app.module"
     if target == "device":
         compiler = compiler or shutil.which("xtensa-esp32s3-elf-g++")
@@ -26,7 +30,7 @@ def build(source, target, output, compiler=None):
         flags = ["-bundle" if sys.platform == "darwin" else "-shared", "-fPIC"]
     with tempfile.TemporaryDirectory() as tmp:
         image = Path(tmp) / binary
-        subprocess.run([compiler, "-std=c++17", *flags, "-fvisibility=hidden", "-I", SDK/"include",
+        subprocess.run([compiler, "-std=c++17", "-DPM_FOLD_APP_ABI=" + abi[0], *flags, "-fvisibility=hidden", "-I", SDK/"include",
                         SDK/"src/app_entry.cpp", *sources, "-o", image], check=True)
         output.parent.mkdir(parents=True, exist_ok=True)
         with tarfile.open(output, "w", format=tarfile.USTAR_FORMAT) as archive:

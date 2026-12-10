@@ -1,0 +1,32 @@
+// Single-screen Fold application ABI. All strings and service pointers are
+// borrowed for one invocation. An app may retain its own state between events.
+#pragma once
+#include <stdint.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
+#define PM_FOLD_ABI 3
+enum pm_fold_event { PM_FOLD_OPEN, PM_FOLD_KEY, PM_FOLD_PAINT, PM_FOLD_CLOSE };
+enum pm_fold_key {
+    PM_BACKSPACE = 8, PM_TAB = 9, PM_ENTER = 13, PM_REFRESH = 18, PM_SAVE = 19, PM_ESCAPE = 27,
+    PM_UP = 256, PM_DOWN, PM_LEFT, PM_RIGHT, PM_DELETE, PM_HOME, PM_END, PM_PAGE_UP, PM_PAGE_DOWN
+};
+typedef struct {
+    uint32_t abi;
+    int width, height;
+    void *context;
+    void (*text)(void *, int x, int baseline, const char *, int scale);
+    void (*rect)(void *, int x, int y, int w, int h, int black);
+    int (*read_file)(void *, const char *path, void *data, unsigned capacity);
+    int (*write_file)(void *, const char *path, const void *data, unsigned length);
+} pm_fold_api;
+typedef struct {
+    const pm_fold_api *api;
+    const char *name, *path, *version, *author;
+    int event, key;
+} pm_fold_call;
+// Return zero to continue, one to exit to HOME, or a negative value on error.
+int pm_fold_app(const pm_fold_call *call);
+#ifdef __cplusplus
+}
+#endif

@@ -1,9 +1,10 @@
 #pragma once
+#include "fold_panel_config.h"
 #include <cstdint>
 #include <string_view>
 #include <vector>
 namespace fold {
-inline constexpr int Width = 1448, Height = 1072, Stride = Width / 8;
+inline constexpr int Width = FOLD_PANEL_WIDTH, Height = FOLD_PANEL_HEIGHT, Stride = Width / 8;
 class Canvas {
 public:
   Canvas();

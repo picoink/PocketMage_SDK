@@ -1,3 +1,4 @@
+include("${CMAKE_CURRENT_SOURCE_DIR}/tools/panel.cmake")
 enable_language(ASM)
 find_package(Threads REQUIRED)
 find_package(ZLIB REQUIRED)
@@ -9,3 +10,4 @@ add_library(pocketmage_fold_sdk STATIC ${han_font} ${large_font} ${small_font} s
 target_link_libraries(pocketmage_fold_sdk PUBLIC Threads::Threads ZLIB::ZLIB)
 target_compile_features(pocketmage_fold_sdk PUBLIC cxx_std_17)
 target_include_directories(pocketmage_fold_sdk PUBLIC include PRIVATE third_party/font)
+target_compile_definitions(pocketmage_fold_sdk PUBLIC ${fold_panel_define})

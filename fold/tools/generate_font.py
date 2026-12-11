@@ -13,6 +13,24 @@ ASSETS = Path(__file__).resolve().parents[1] / "assets"
 PUNCT = "，。！？：；、‘’“”《》（）【】〈〉〔〕「」『』…—·％￥～　［］／－＋＝"
 
 
+def small_glyph(char, font, size, threshold, advance=None):
+    # Work in quarter pixels. The outline gains 1/4 px on each side before area
+    # sampling at the actual display size. The panel consumes one bit per pixel.
+    side = size * 4
+    left, top, right, bottom = font.getbbox(char, anchor="ls", stroke_width=1)
+    x = min(max(0, -left), side - right)
+    baseline = min(max(side * 7 // 8, -top), side - bottom)
+    image = Image.new("L", (side, side))
+    ImageDraw.Draw(image).text((x, baseline), char, font=font, fill=255, anchor="ls", stroke_width=1)
+    if advance is not None:
+        width = min(side, max(1, round(font.getlength(char))))
+        glyph = image.crop((0, 0, width, side)).resize((advance * 4, side), Image.Resampling.LANCZOS)
+        image = Image.new("L", (side, side))
+        image.paste(glyph)
+    image = image.resize((size, size), Image.Resampling.BOX)
+    return image.point(lambda value: 255 if value >= threshold else 0, mode="1").tobytes()
+
+
 def generate(inputs, output):
     manifest = json.loads((ASSETS / "sources.json").read_text())
     for name, source in manifest["inputs"].items():
@@ -27,7 +45,7 @@ def generate(inputs, output):
         path = inputs / name
         with TTFont(path) as font:
             cmap = set(font.getBestCmap())
-        fonts.append((cmap, ImageFont.truetype(str(path), 24)))
+        fonts.append((cmap, ImageFont.truetype(str(path), 24 * 4)))
     bitmaps = bytearray()
     fallback = []
     for c in chars:
@@ -36,14 +54,7 @@ def generate(inputs, output):
             raise ValueError(f"missing U+{ord(c):04X}")
         if ord(c) not in fonts[0][0]:
             fallback.append(c)
-        image = Image.new("L", (24, 24))
-        left, top, right, bottom = font.getbbox(c, anchor="ls")
-        x = min(max(0, -left), 24 - right)
-        baseline = min(max(21, -top), 24 - bottom)
-        ImageDraw.Draw(image).text(
-            (x, baseline), c, font=font, fill=255, anchor="ls", stroke_width=0
-        )
-        bits = image.point(lambda p: 255 if p >= 96 else 0, mode="1").tobytes()
+        bits = small_glyph(c, font, 24, 128)
         if not any(bits) and not c.isspace():
             raise ValueError(f"blank glyph {c}")
         bitmaps.extend(bits)

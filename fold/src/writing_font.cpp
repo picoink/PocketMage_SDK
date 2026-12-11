@@ -11,7 +11,7 @@
 #endif
 
 namespace fold {
-extern "C" const uint8_t fold_writing72[];
+extern "C" const uint8_t fold_writing72[], fold_small[];
 namespace {
 uint32_t number(const uint8_t *address) {
   uint32_t n;
@@ -99,31 +99,25 @@ void downsampleUi(const uint8_t* source, uint8_t* dest) {
     }
   }
 }
-} // namespace
-bool drawWritingGlyph(uint8_t *image, int x, int baseline, int scale, bool black, unsigned id) {
-  static std::unique_ptr<Cache> cache(new (std::nothrow) Cache);
-  if (!cache || id >= number(fold_writing72))
-    return false;
-  std::lock_guard<std::mutex> lock(cache->mutex);
-  Slot &slot = cache->slots[id % 64];
-  if (slot.tag != id + 1) {
-    if (!cache->load(id / pageSize))
-      return false;
-    std::memcpy(slot.large, cache->page + nativeBytes * (id % pageSize), nativeBytes);
-    downsample(slot.large, slot.medium);
-    slot.tag = id + 1;
-    slot.uiReady = false;
+// Fold's 32 px UI and 24 px Latin glyphs come directly from the font outlines.
+// Other 32 px glyphs use the complete writing atlas below.
+const uint8_t* nativeSmall(unsigned id, int scale) {
+  constexpr unsigned asciiCount = 95, asciiBytes = 24 * 3;
+  const uint8_t* latin = fold_small + 4;
+  if (scale == 1)
+    return latin + (id - (number(fold_writing72) - asciiCount)) * asciiBytes;
+  const uint8_t* ids = latin + asciiCount * asciiBytes;
+  unsigned count = number(fold_small), lo = 0, hi = count;
+  auto at = [ids](unsigned i) { return unsigned(ids[2*i]) | (unsigned(ids[2*i+1]) << 8); };
+  while (lo < hi) {
+    unsigned mid = lo + (hi - lo) / 2;
+    if (at(mid) < id) lo = mid + 1;
+    else hi = mid;
   }
-  int side = scale == PM_FONT_UI32 ? 32 : 24 * scale;
-  int bytes = side / 8, top = baseline - side * 7 / 8;
-  const uint8_t *data = scale == 3 ? slot.large : slot.medium;
-  if (scale == PM_FONT_UI32) {
-    if (!slot.uiReady) {
-      downsampleUi(slot.large, slot.ui);
-      slot.uiReady = true;
-    }
-    data = slot.ui;
-  }
+  return lo < count && at(lo) == id ? ids + count * 2 + lo * 128 : nullptr;
+}
+void paintPacked(uint8_t* image, int x, int top, int side, const uint8_t* data, bool black) {
+  int bytes = side / 8;
   int shift = (x % 8 + 8) % 8, first = (x - shift) / 8;
   for (int row = std::max(0, -top); row < std::min(side, Height - top); ++row) {
     auto *line = image + (top + row) * Stride;
@@ -141,6 +135,40 @@ bool drawWritingGlyph(uint8_t *image, int x, int baseline, int scale, bool black
         line[col] &= ~mask;
     }
   }
+}
+} // namespace
+bool drawWritingGlyph(uint8_t *image, int x, int baseline, int scale, bool black, unsigned id) {
+  if (scale == 1 || scale == PM_FONT_UI32) {
+    if (auto data = nativeSmall(id, scale)) {
+      int size = scale == 1 ? 24 : 32;
+      paintPacked(image, x, baseline - size * 7 / 8, size, data, black);
+      return true;
+    }
+  }
+  static std::unique_ptr<Cache> cache(new (std::nothrow) Cache);
+  if (!cache || id >= number(fold_writing72))
+    return false;
+  std::lock_guard<std::mutex> lock(cache->mutex);
+  Slot &slot = cache->slots[id % 64];
+  if (slot.tag != id + 1) {
+    if (!cache->load(id / pageSize))
+      return false;
+    std::memcpy(slot.large, cache->page + nativeBytes * (id % pageSize), nativeBytes);
+    downsample(slot.large, slot.medium);
+    slot.tag = id + 1;
+    slot.uiReady = false;
+  }
+  int side = scale == PM_FONT_UI32 ? 32 : 24 * scale;
+  int top = baseline - side * 7 / 8;
+  const uint8_t *data = scale == 3 ? slot.large : slot.medium;
+  if (scale == PM_FONT_UI32) {
+    if (!slot.uiReady) {
+      downsampleUi(slot.large, slot.ui);
+      slot.uiReady = true;
+    }
+    data = slot.ui;
+  }
+  paintPacked(image, x, top, side, data, black);
   return true;
 }
 } // namespace fold

@@ -25,8 +25,9 @@
     "name": "han24.bin",
     "glyphs": 8221,
     "size_bytes": 624800,
-    "sha256": "4e76a894c503f46667227518f00bc7a06311c46005c70b723a42b9723daf61b8",
-    "fallback": "𠲎𤭢𪨊𫚪𫪘𭎂"
+    "sha256": "bc785ac249b8b5f9dd029a7f6cf9f2c968e2f36398846ec70f3b2176d6c90a2b",
+    "fallback": "𠲎𤭢𪨊𫚪𫪘𭎂",
+    "sampling": "4x outline, 0.25 px stroke expansion, box filter, threshold 128/255"
   },
   "writing72": {
     "sha256": "b1d99f27b2cde3aa4321dce1439a92237ac5585ce91e1ad7e85f8c3c989917d4",
@@ -34,5 +35,12 @@
     "native_px": 72,
     "page_glyphs": 8,
     "bytes": 1402716
+  },
+  "small": {
+    "sha256": "479f864f1e97667b5d54c487ac4eee9d0e28f3a2538b9fde6a341d38fa3c6f5b",
+    "ui32_glyphs": 728,
+    "latin24_glyphs": 95,
+    "bytes": 101484,
+    "sampling": "4x original outline, 0.25 px stroke expansion, box filter; thresholds 128/255 at 24 px and 112/255 at 32 px"
   }
 }

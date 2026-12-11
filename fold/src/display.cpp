@@ -144,7 +144,8 @@ void Canvas::text(int x, int baseline, std::string_view text, int scale, bool bl
     if (x >= Width)
       break;
     const uint8_t *bits = c >= 128 ? hanGlyph(c) : nullptr;
-    if ((scale == 2 || scale == 3 || scale == PM_FONT_UI32) && (bits || (c >= 32 && c <= 126))) {
+    if ((scale == 1 && c >= 32 && c <= 126) ||
+        ((scale == 2 || scale == 3 || scale == PM_FONT_UI32) && (bits || (c >= 32 && c <= 126)))) {
       unsigned count = word(fold_han24);
       unsigned id = bits ? (bits - (fold_han24 + 4 + 4 * count)) / 72 : count + c - 32;
       if (drawWritingGlyph(pixels_.data(), x, baseline, scale, black, id)) {

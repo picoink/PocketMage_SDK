@@ -56,7 +56,7 @@ int pm_fold_app(const pm_fold_call *call) {
       api.text(api.context, 56, 210 + (r-first)*74, note+start, 2);
       note[end] = tail;
     }
-    api.text(api.context, 56, api.height - 200, saved ? "已保存" : "Ctrl-S 保存", 1);
+    api.text(api.context, 56, api.height - 30, saved ? "已保存" : "Ctrl-S 保存", 1);
     break;
   }
   return 0;

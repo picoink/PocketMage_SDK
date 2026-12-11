@@ -39,7 +39,8 @@ def generate(inputs, output):
             glyph = img.crop((0,0,width,72)).resize((target,72),Image.Resampling.LANCZOS)
             img = Image.new("L",(72,72))
             img.paste(glyph)
-        bitmap = img.point(lambda v: 255 if v >= 112 else 0, mode="1").tobytes()
+        # Keep low-coverage stroke edges in the final monochrome writing face.
+        bitmap = img.point(lambda v: 255 if v >= 96 else 0, mode="1").tobytes()
         if not any(bitmap) and not char.isspace(): raise ValueError(f"Blank {char!r}")
         raw.extend(bitmap)
         if (i+1)%8==0 or i==len(chars)-1:

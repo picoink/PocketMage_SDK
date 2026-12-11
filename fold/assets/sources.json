@@ -30,11 +30,12 @@
     "sampling": "4x outline, 0.25 px stroke expansion, box filter, threshold 128/255"
   },
   "writing72": {
-    "sha256": "b1d99f27b2cde3aa4321dce1439a92237ac5585ce91e1ad7e85f8c3c989917d4",
+    "sha256": "59d5e86fddb5ede563d8b36e25033f755de85b412be8ea52818667b3ef974956",
     "glyphs": 8316,
     "native_px": 72,
     "page_glyphs": 8,
-    "bytes": 1402716
+    "bytes": 1408447,
+    "threshold": 96
   },
   "small": {
     "sha256": "479f864f1e97667b5d54c487ac4eee9d0e28f3a2538b9fde6a341d38fa3c6f5b",

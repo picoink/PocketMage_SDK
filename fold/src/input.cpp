@@ -1,7 +1,40 @@
 #include "fold_input.h"
 #include "fold_utf8.h"
+#include "fold_keyboard.h"
 namespace fold {
+static int hexValue(char c) {
+  if (c >= '0' && c <= '9') return c - '0';
+  if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+  return -1;
+}
+void SerialInput::finishFrame() {
+  if (invalidFrame_ || frame_.empty()) return;
+  if (frame_[0] == 'K' && frame_.size() == 5) {
+    int key = 0;
+    for (size_t i = 1; i < 5; ++i) {
+      int h = hexValue(frame_[i]);
+      if (h < 0) return;
+      key = (key << 4) | h;
+    }
+    if ((key > 0 && key <= 126) || (key >= PM_UP && key <= PM_PASTE) ||
+        ((key & PM_EXTEND) && navigationKey(key ^ PM_EXTEND)))
+      sink_(key);
+  } else if (frame_[0] == 'T' && frame_.size() > 1 && frame_.size() % 2 && text_) {
+    size_t out = 0;
+    for (size_t i = 1; i < frame_.size(); i += 2) {
+      int hi = hexValue(frame_[i]), lo = hexValue(frame_[i + 1]);
+      if (hi < 0 || lo < 0) return;
+      frame_[out++] = char((hi << 4) | lo);
+    }
+    std::string_view text(frame_.data(), out);
+    if (utf8::valid(text)) text_(text);
+  }
+}
 void SerialInput::poll(uint64_t now) {
+  if (framed_ && now - last_ >= 2000) {
+    framed_ = false;
+    frame_.clear();
+  }
   if ((!escape_.empty() || discard_csi_) && now - last_ >= 75) {
     if (escape_ == "\x1b")
       sink_(PM_ESCAPE);
@@ -12,6 +45,26 @@ void SerialInput::poll(uint64_t now) {
 void SerialInput::byte(unsigned char c, uint64_t now) {
   poll(now);
   last_ = now;
+  if (c == 2) {
+    framed_ = true;
+    invalidFrame_ = previous_cr_ = discard_csi_ = false;
+    frame_.clear();
+    escape_.clear();
+    pending_.clear();
+    return;
+  }
+  if (framed_) {
+    if (c == 3) {
+      framed_ = false;
+      finishFrame();
+      frame_.clear();
+    } else if (frame_.size() < 1 + 2 * MaxSerialText) {
+      frame_ += char(c);
+    } else {
+      invalidFrame_ = true;
+    }
+    return;
+  }
   bool crlf = previous_cr_ && c == '\n';
   previous_cr_ = c == '\r';
   if (crlf)
@@ -65,6 +118,10 @@ void SerialInput::byte(unsigned char c, uint64_t now) {
         key = PM_PAGE_DOWN;
       break;
     }
+    if (escape_ == "\x1b[5;2~") key = PM_PAGE_UP;
+    if (escape_ == "\x1b[6;2~") key = PM_PAGE_DOWN;
+    if (navigationKey(key) && escape_.find(";2") != std::string::npos)
+      key |= PM_EXTEND;
     escape_.clear();
     if (key)
       sink_(key);

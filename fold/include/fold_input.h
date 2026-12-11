@@ -15,6 +15,9 @@ public:
   void poll(uint64_t now_ms);
 
 private:
+  void finishFrame();
+  std::string frame_;
+  bool framed_ = false, invalidFrame_ = false;
   Sink sink_;
   TextSink text_;
   std::string pending_;

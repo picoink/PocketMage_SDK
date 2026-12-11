@@ -24,7 +24,9 @@ enum pm_fold_key {
   PM_HOME,
   PM_END,
   PM_PAGE_UP,
-  PM_PAGE_DOWN
+  PM_PAGE_DOWN,
+  PM_DOC_HOME, PM_DOC_END, PM_MARK, PM_SELECT_ALL, PM_CUT, PM_COPY, PM_PASTE,
+  PM_EXTEND = 0x400 // OR with a navigation key to extend the current selection.
 };
 typedef struct {
   uint32_t abi;

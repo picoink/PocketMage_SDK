@@ -31,8 +31,8 @@ void SerialInput::finishFrame() {
   }
 }
 void SerialInput::poll(uint64_t now) {
-  if (framed_ && now - last_ >= 2000) {
-    framed_ = false;
+  if (framed_ && !invalidFrame_ && now - last_ >= 2000) {
+    invalidFrame_ = true;
     frame_.clear();
   }
   if ((!escape_.empty() || discard_csi_) && now - last_ >= 75) {
@@ -58,7 +58,7 @@ void SerialInput::byte(unsigned char c, uint64_t now) {
       framed_ = false;
       finishFrame();
       frame_.clear();
-    } else if (frame_.size() < 1 + 2 * MaxSerialText) {
+    } else if (!invalidFrame_ && frame_.size() < 1 + 2 * MaxSerialText) {
       frame_ += char(c);
     } else {
       invalidFrame_ = true;

@@ -6,6 +6,8 @@
 extern "C" {
 #endif
 #define PM_FOLD_ABI 5
+// Insets and status text use a 32 px face between regular scales 1 (24 px) and 2 (48 px).
+enum { PM_FONT_UI32 = 32 };
 enum pm_fold_event { PM_FOLD_OPEN, PM_FOLD_KEY, PM_FOLD_PAINT, PM_FOLD_CLOSE, PM_FOLD_TEXT };
 enum pm_fold_key {
   PM_SIZE = 12, PM_FIND = 6, PM_OUTLINE = 15, PM_CHECK = 20, PM_REDO = 25, PM_UNDO = 26,

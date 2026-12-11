@@ -1,4 +1,5 @@
 #include "fold_display.h"
+#include "pm_fold.h"
 #include "fold_utf8.h"
 #include <cstring>
 #include "FreeInkUIFont.h"
@@ -38,6 +39,27 @@ void Canvas::rect(int x, int y, int w, int h, bool black) {
     }
   }
 }
+void Canvas::invertRect(int x, int y, int w, int h) {
+  int left = std::max(0, x), top = std::max(0, y);
+  int right = std::min<int64_t>(Width, int64_t(x) + w);
+  int bottom = std::min<int64_t>(Height, int64_t(y) + h);
+  if (w <= 0 || h <= 0 || left >= right || top >= bottom)
+    return;
+  int first = left / 8, last = (right - 1) / 8;
+  uint8_t firstMask = 0xff >> (left % 8);
+  uint8_t lastMask = 0xff << (7 - (right - 1) % 8);
+  for (int row = top; row < bottom; ++row) {
+    uint8_t* line = pixels_.data() + row * Stride;
+    if (first == last) {
+      line[first] ^= firstMask & lastMask;
+    } else {
+      line[first] ^= firstMask;
+      for (int col = first + 1; col < last; ++col)
+        line[col] ^= 0xff;
+      line[last] ^= lastMask;
+    }
+  }
+}
 extern "C" const uint8_t fold_han24[];
 static uint32_t word(const uint8_t *p) {
   uint32_t v;
@@ -60,7 +82,8 @@ static const uint8_t *hanGlyph(uint32_t cp) {
   return codes + 4 * count + 72 * lo;
 }
 int Canvas::advance(uint32_t c, int scale) {
-  return (c < 128 ? glyph(char(c)).xAdvance : 24) * scale;
+  int width = c < 128 ? glyph(char(c)).xAdvance : 24;
+  return scale == PM_FONT_UI32 ? (width * 4 + 1) / 3 : width * scale;
 }
 int Canvas::measure(std::string_view text, int scale) {
   int width = 0;
@@ -113,7 +136,7 @@ static void drawGlyph(uint8_t *pixels, int x, int y, int width, int height, int 
   }
 }
 void Canvas::text(int x, int baseline, std::string_view text, int scale, bool black) {
-  if (scale < 1 || scale > 4 || x < -Width || baseline < -Height || baseline > 2 * Height)
+  if (scale < 1 || (scale > 4 && scale != PM_FONT_UI32) || x < -Width || baseline < -Height || baseline > 2 * Height)
     return;
   for (size_t pos = 0; pos < text.size();) {
     uint32_t c;
@@ -121,7 +144,7 @@ void Canvas::text(int x, int baseline, std::string_view text, int scale, bool bl
     if (x >= Width)
       break;
     const uint8_t *bits = c >= 128 ? hanGlyph(c) : nullptr;
-    if ((scale == 2 || scale == 3) && (bits || (c >= 32 && c <= 126))) {
+    if ((scale == 2 || scale == 3 || scale == PM_FONT_UI32) && (bits || (c >= 32 && c <= 126))) {
       unsigned count = word(fold_han24);
       unsigned id = bits ? (bits - (fold_han24 + 4 + 4 * count)) / 72 : count + c - 32;
       if (drawWritingGlyph(pixels_.data(), x, baseline, scale, black, id)) {
@@ -129,20 +152,22 @@ void Canvas::text(int x, int baseline, std::string_view text, int scale, bool bl
         continue;
       }
     }
+    // A missing atlas glyph still uses the measured UI advance.
+    int fallbackScale = scale == PM_FONT_UI32 ? 1 : scale;
     if (c >= 128) {
-      drawGlyph(pixels_.data(), x, baseline - 21 * scale, 24, 24, scale, black,
+      drawGlyph(pixels_.data(), x, baseline - 21 * fallbackScale, 24, 24, fallbackScale, black,
                 [&](int y, int col) {
                   return bits ? (bits[y * 3 + col / 8] & (128 >> (col % 8))) != 0
                               : ((y == 3 || y == 20) && col >= 3 && col <= 20) ||
                                     ((col == 3 || col == 20) && y >= 3 && y <= 20);
                 });
-      x += 24 * scale;
+      x += advance(c, scale);
       continue;
     }
     const auto &g = glyph(char(c));
     const auto *bitmap = kNotoSansFont.bitmap + g.bitmapOffset;
-    drawGlyph(pixels_.data(), x + g.xOffset * scale, baseline + g.yOffset * scale, g.width,
-              g.height, scale, black, [&](int row, int col) {
+    drawGlyph(pixels_.data(), x + g.xOffset * fallbackScale, baseline + g.yOffset * fallbackScale, g.width,
+              g.height, fallbackScale, black, [&](int row, int col) {
                 int bit = row * g.width + col;
                 return bitmap[bit / 8] & (0x80 >> (bit % 8));
               });
